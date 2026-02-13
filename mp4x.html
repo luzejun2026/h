@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>🎵 慕暮音乐 · 试运行</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        body { background: linear-gradient(145deg, #d4eaff, #b8dbf0); min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; }
+        .liquid-card {
+            max-width: 900px; width: 100%; background: rgba(255,255,255,0.85); border-radius: 36px;
+            border: 1px solid rgba(255,255,255,0.9); box-shadow: 0 8px 20px rgba(0,60,100,0.1);
+            padding: 24px 22px; display: flex; flex-direction: column; gap: 18px; position: relative;
+        }
+
+        .title-section {
+            display: flex; flex-direction: column; gap: 6px;
+        }
+        .title-row {
+            display: flex; align-items: center; justify-content: space-between;
+        }
+        .title-area {
+            display: flex; align-items: center; gap: 10px;
+        }
+        .title-area span { font-size: 2rem; }
+        .title-area h1 {
+            font-size: 1.6rem; font-weight: 600; color: #02607a;
+            transition: color 0.2s;
+        }
+        .file-badge {
+            background: white; padding: 6px 16px; border-radius: 40px; font-size: 0.85rem;
+            color: #02607a; max-width: 180px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+        }
+        .meta-info {
+            font-size: 0.75rem; color: #046987; margin-left: 52px; margin-top: -4px;
+            display: flex; gap: 16px; letter-spacing: 0.3px;
+        }
+
+        .action-row {
+            display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+        }
+        .glass-btn {
+            background: white; border: none; border-bottom: 3px solid #b0d0e0; color: #016482;
+            padding: 8px 18px; border-radius: 40px; font-size: 0.9rem; font-weight: 600;
+            display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 0 #9bb7c7;
+            transition: 0.04s; cursor: pointer;
+        }
+        .glass-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #9bb7c7; border-bottom-width: 2px; }
+        .glass-btn:disabled { opacity: 0.5; transform: none; box-shadow: 0 4px 0 #9bb7c7; pointer-events: none; }
+        .upload-wrapper { position: relative; display: inline-block; }
+        input[type="file"] { position: absolute; left: 0; top: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+
+        .media-vessel {
+            background: rgba(255,255,255,0.6); border-radius: 24px; padding: 6px;
+            display: flex; align-items: center; justify-content: center;
+            overflow: hidden; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.8);
+            aspect-ratio: 16 / 9;
+        }
+        video { width: 100%; height: 100%; display: block; object-fit: contain; border-radius: 20px; background: #e3f0fa; }
+        .cover-image {
+            width: 100%; height: 100%; display: none; object-fit: contain; border-radius: 20px;
+            background: #e3f0fa;
+        }
+
+        .current-lyric-panel {
+            background: rgba(255,255,255,0.8); border-radius: 40px; padding: 14px 24px;
+            border: 1px solid rgba(255,255,255,0.9); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.8);
+            text-align: center; font-size: 1.1rem; font-weight: 500; color: #014e6b;
+            min-height: 60px; display: flex; align-items: center; justify-content: center;
+            word-break: break-word; display: none;
+        }
+        .current-lyric-panel.show { display: flex; }
+
+        .seek-area { display: flex; align-items: center; gap: 12px; }
+        .time-badge {
+            background: white; padding: 6px 14px; border-radius: 40px; font-size: 0.85rem;
+            color: #015570; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,0.02);
+        }
+        .progress-liquid {
+            flex: 1; height: 12px; background: #d0e6f0; border-radius: 20px;
+            -webkit-appearance: none; appearance: none; border: 1px solid white;
+        }
+        .progress-liquid::-webkit-slider-thumb {
+            -webkit-appearance: none; appearance: none; width: 22px; height: 22px;
+            background: white; border-radius: 50%; border: 2px solid #0284a9;
+            box-shadow: 0 2px 8px #00668840; cursor: pointer;
+        }
+
+        /* 功能按钮组 - 新顺序：上一曲 → -15 → 播放/暂停 → 停止 → +15 → 下一曲 → 全屏 */
+        .control-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+        .ctrl-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+        .ctrl-glass {
+            background: white; border: none; border-bottom: 3px solid #b8d6e5; color: #01506a;
+            padding: 8px 16px; border-radius: 40px; font-size: 0.85rem; font-weight: 600;
+            display: flex; align-items: center; gap: 4px; box-shadow: 0 4px 0 #a0c0d0;
+            transition: 0.04s;
+        }
+        .ctrl-glass:active { transform: translateY(4px); box-shadow: 0 1px 0 #a0c0d0; }
+        .ctrl-glass.special { background: #f0f8ff; }
+
+        .playlist-section {
+            background: rgba(255,255,255,0.8); border-radius: 28px; padding: 18px;
+            border: 1px solid rgba(255,255,255,0.9); box-shadow: 0 4px 12px rgba(0,60,100,0.06);
+        }
+        .playlist-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+        .playlist-header h3 { font-size: 1rem; color: #015066; display: flex; gap: 6px; }
+        .collapse-btn {
+            background: white; border: none; border-bottom: 3px solid #b0d0e0; padding: 5px 14px;
+            border-radius: 30px; font-size: 0.8rem; font-weight: 600; color: #015e7b;
+            box-shadow: 0 3px 0 #9bb7c7; cursor: pointer;
+        }
+        .collapse-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #9bb7c7; }
+        .playlist-tab-bar { display: flex; gap: 10px; border-bottom: 1px solid #b0d0e0; padding-bottom: 10px; margin-bottom: 12px; }
+        .tab {
+            background: transparent; border: none; padding: 6px 18px; border-radius: 30px;
+            font-size: 0.9rem; color: #025069; border-bottom: 3px solid transparent;
+        }
+        .tab.active { background: #d0ebf5; border-bottom: 3px solid #0284a9; color: #003e5c; }
+        .playlist-scroll { max-height: 200px; overflow-y: auto; }
+        .playlist-group { display: none; }
+        .playlist-group.active { display: block; }
+
+        .playlist-row {
+            display: flex; align-items: center; justify-content: space-between; background: white;
+            padding: 8px 16px; border-radius: 30px; margin-bottom: 8px; border: 1px solid #d0e6f0;
+            box-shadow: 0 2px 0 #c0d8e0; cursor: pointer;
+        }
+        .playlist-row.current { background: #e0f0ff; border: 2px solid #0284a9; }
+        .playlist-info {
+            display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0;
+        }
+        .playlist-name {
+            font-size: 0.85rem; color: #015066; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 60%;
+        }
+        .playlist-badge {
+            font-size: 0.65rem; background: #3f93aa; color: white; padding: 4px 12px; border-radius: 30px;
+        }
+        .delete-item {
+            background: #dc3545; color: white; border: none; width: 28px; height: 28px;
+            border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            font-size: 1rem; font-weight: bold; cursor: pointer; box-shadow: 0 2px 0 #921b2a;
+            transition: 0.04s; flex-shrink: 0; margin-left: 8px;
+        }
+        .delete-item:active {
+            transform: translateY(2px); box-shadow: 0 0 0 #921b2a;
+        }
+        .delete-item:hover { background: #c82333; }
+
+        .hidden { display: none; }
+
+        /* ---------- 联系方式 ---------- */
+        .contact-info {
+            text-align: center;
+            font-size: 0.8rem;
+            color: #046987;
+            margin-top: 16px;
+            padding: 10px 0 4px;
+            border-top: 1px dashed rgba(2,100,120,0.2);
+            letter-spacing: 0.5px;
+        }
+
+        @media (max-width: 550px) {
+            .liquid-card { padding: 18px; }
+            .title-area h1 { font-size: 1.4rem; }
+            .glass-btn { padding: 6px 14px; font-size: 0.8rem; }
+            .ctrl-glass { padding: 6px 12px; font-size: 0.75rem; }
+            .ctrl-glass .btn-text { display: none; }
+            .file-badge { max-width: 120px; }
+            .meta-info { margin-left: 46px; }
+            .playlist-name { max-width: 50%; }
+        }
+    </style>
+</head>
+<body>
+    <div class="liquid-card">
+        <div class="content-layer">
+            <div class="title-section">
+                <div class="title-row">
+                    <div class="title-area">
+                        <span>🎵🎬</span>
+                        <h1 id="mainTitle">慕暮音乐</h1>
+                    </div>
+                    <span class="file-badge" id="fileBadge">📎 未选择</span>
+                </div>
+                <div class="meta-info" id="metaInfo">
+                    <span id="artistSpan"></span>
+                    <span id="albumSpan"></span>
+                </div>
+            </div>
+
+            <div class="action-row">
+                <button class="glass-btn" id="addBtn">➕ 添加</button>
+                <div class="upload-wrapper">
+                    <button class="glass-btn" id="uploadBtn">📤 上传</button>
+                    <input type="file" id="uploadInput" accept="audio/*,video/*">
+                </div>
+                <button class="glass-btn" id="downloadBtn" disabled>⬇ 下载</button>
+            </div>
+
+            <div class="media-vessel" id="mediaVessel">
+                <video id="player" playsinline webkit-playsinline
+                    poster="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='400' viewBox='0 0 800 400'%3E%3Crect width='800' height='400' fill='%23d0ebff'/%3E%3Ctext x='280' y='220' font-size='48' fill='%2302668c'%3E🎬 上传媒体%3C/text%3E%3C/svg%3E">
+                </video>
+                <img id="coverImage" class="cover-image" src="#" alt="封面">
+            </div>
+
+            <div class="current-lyric-panel" id="currentLyricPanel"></div>
+
+            <div class="seek-area">
+                <span class="time-badge" id="currentTime">00:00</span>
+                <input type="range" id="seekBar" class="progress-liquid" value="0" min="0" max="100" step="0.1">
+                <span class="time-badge" id="totalTime">00:00</span>
+            </div>
+
+            <!-- 功能按钮组 - 新顺序：上一曲 → -15 → 播放/暂停 → 停止 → +15 → 下一曲 → 全屏 -->
+            <div class="control-bar">
+                <div class="ctrl-group">
+                    <button class="ctrl-glass special" id="prevBtn">⏮ <span class="btn-text">上一首</span></button>
+                    <button class="ctrl-glass special" id="rewindBtn">-15</button>
+                    <button class="ctrl-glass" id="playPauseBtn">▶ <span class="btn-text">播放</span></button>
+                    <button class="ctrl-glass" id="stopBtn">⏹ <span class="btn-text">停止</span></button>
+                    <button class="ctrl-glass special" id="forwardBtn">+15</button>
+                    <button class="ctrl-glass special" id="nextBtn">⏭ <span class="btn-text">下一首</span></button>
+                    <button class="ctrl-glass" id="fullscreenBtn">⛶ <span class="btn-text">全屏</span></button>
+                </div>
+            </div>
+
+            <div class="playlist-section" id="playlistSection">
+                <div class="playlist-header">
+                    <h3><span>📋</span> 播放列表</h3>
+                    <button class="collapse-btn" id="collapseBtn">收起</button>
+                </div>
+                <div id="playlistContent">
+                    <div class="playlist-tab-bar">
+                        <button class="tab active" data-tab="video">🎬 视频</button>
+                        <button class="tab" data-tab="audio">🎵 音乐</button>
+                    </div>
+                    <div class="playlist-scroll">
+                        <div id="videoList" class="playlist-group active"></div>
+                        <div id="audioList" class="playlist-group"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ---------- 联系方式 ---------- -->
+            <div class="contact-info">QQ:1741131705</div>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            "use strict";
+
+            // ---------- DOM ----------
+            const video = document.getElementById('player');
+            const coverImage = document.getElementById('coverImage');
+            const mediaVessel = document.getElementById('mediaVessel');
+            const uploadInput = document.getElementById('uploadInput');
+            const fileBadge = document.getElementById('fileBadge');
+            const seekBar = document.getElementById('seekBar');
+            const currentTimeSpan = document.getElementById('currentTime');
+            const totalTimeSpan = document.getElementById('totalTime');
+            const downloadBtn = document.getElementById('downloadBtn');
+            const addBtn = document.getElementById('addBtn');
+            const playlistContent = document.getElementById('playlistContent');
+            const collapseBtn = document.getElementById('collapseBtn');
+            const videoListDiv = document.getElementById('videoList');
+            const audioListDiv = document.getElementById('audioList');
+            const tabBtns = document.querySelectorAll('.tab');
+            const currentLyricPanel = document.getElementById('currentLyricPanel');
+            const mainTitle = document.getElementById('mainTitle');
+            const artistSpan = document.getElementById('artistSpan');
+            const albumSpan = document.getElementById('albumSpan');
+            const metaInfo = document.getElementById('metaInfo');
+
+            const playPauseBtn = document.getElementById('playPauseBtn');
+            const stopBtn = document.getElementById('stopBtn');
+            const rewindBtn = document.getElementById('rewindBtn');
+            const forwardBtn = document.getElementById('forwardBtn');
+            const prevBtn = document.getElementById('prevBtn');
+            const nextBtn = document.getElementById('nextBtn');
+            const fullscreenBtn = document.getElementById('fullscreenBtn');
+
+            // ---------- 全局状态 ----------
+            let allItems = [];
+            let currentBlobURL = null, currentFileName = '', currentMediaType = null;
+            let currentLyricsLines = [];
+
+            // ---------- 工具函数 ----------
+            function formatTime(seconds) {
+                if (!isFinite(seconds) || seconds < 0) return '00:00';
+                const m = Math.floor(seconds / 60);
+                const s = Math.floor(seconds % 60);
+                return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+            }
+
+            function updatePlayPause() {
+                playPauseBtn.innerHTML = video.paused ? '▶ <span class="btn-text">播放</span>' : '⏸ <span class="btn-text">暂停</span>';
+            }
+
+            function updateProgress() {
+                if (!video.duration || !isFinite(video.duration)) return;
+                const current = video.currentTime || 0;
+                const p = (current / video.duration) * 100;
+                seekBar.value = current;
+                seekBar.style.background = `linear-gradient(to right, #3f9ec2 0%, #3f9ec2 ${p}%, #d0e6f0 ${p}%, #d0e6f0 100%)`;
+                currentTimeSpan.textContent = formatTime(current);
+            }
+
+            function updateTitle() {
+                if (currentFileName) {
+                    const nameWithoutExt = currentFileName.replace(/\.[^/.]+$/, '');
+                    mainTitle.textContent = nameWithoutExt;
+                } else {
+                    mainTitle.textContent = '慕暮音乐';
+                }
+            }
+
+            function updateMeta(artist, album) {
+                if (artist && album) {
+                    artistSpan.textContent = `👤 ${artist}`;
+                    albumSpan.textContent = `💿 ${album}`;
+                    metaInfo.style.display = 'flex';
+                } else if (artist) {
+                    artistSpan.textContent = `👤 ${artist}`;
+                    albumSpan.textContent = '';
+                    metaInfo.style.display = 'flex';
+                } else if (album) {
+                    artistSpan.textContent = '';
+                    albumSpan.textContent = `💿 ${album}`;
+                    metaInfo.style.display = 'flex';
+                } else {
+                    metaInfo.style.display = 'none';
+                }
+            }
+
+            // ---------- 歌词解析 ----------
+            function parseLyricsWithTimestamps(lyricsText) {
+                if (!lyricsText) return null;
+                const lines = lyricsText.split('\n');
+                const result = [];
+                const timestampRegex = /\[(\d{1,2}):(\d{2})(?:\.(\d{2,3}))?\]/g;
+                
+                for (let line of lines) {
+                    line = line.trim();
+                    if (line === '') continue;
+                    
+                    const timestamps = [];
+                    let match;
+                    while ((match = timestampRegex.exec(line)) !== null) {
+                        const minutes = parseInt(match[1], 10);
+                        const seconds = parseInt(match[2], 10);
+                        let millis = 0;
+                        if (match[3]) {
+                            const msStr = match[3].padEnd(3, '0').slice(0, 3);
+                            millis = parseInt(msStr, 10);
+                        }
+                        const time = minutes * 60 + seconds + millis / 1000;
+                        timestamps.push(time);
+                    }
+                    
+                    const pureText = line.replace(timestampRegex, '').trim();
+                    if (pureText === '') continue;
+                    if (timestamps.length === 0) continue;
+                    
+                    result.push({ time: timestamps[0], text: pureText });
+                }
+                
+                result.sort((a, b) => a.time - b.time);
+                return result.length > 0 ? result : null;
+            }
+
+            function updateCurrentLyric() {
+                if (!currentLyricsLines || currentLyricsLines.length === 0) {
+                    currentLyricPanel.classList.remove('show');
+                    currentLyricPanel.innerHTML = '';
+                    return;
+                }
+                
+                const currentTime = video.currentTime || 0;
+                let low = 0, high = currentLyricsLines.length - 1;
+                let activeIndex = -1;
+                while (low <= high) {
+                    const mid = Math.floor((low + high) / 2);
+                    if (currentLyricsLines[mid].time <= currentTime) {
+                        activeIndex = mid;
+                        low = mid + 1;
+                    } else {
+                        high = mid - 1;
+                    }
+                }
+                
+                if (activeIndex !== -1) {
+                    currentLyricPanel.innerHTML = currentLyricsLines[activeIndex].text;
+                    currentLyricPanel.classList.add('show');
+                } else {
+                    currentLyricPanel.classList.remove('show');
+                    currentLyricPanel.innerHTML = '';
+                }
+            }
+
+            function setMediaContainerAspectRatio(imgUrl) {
+                if (!imgUrl) {
+                    mediaVessel.style.aspectRatio = '16/9';
+                    return;
+                }
+                const img = new Image();
+                img.onload = function() {
+                    const ratio = img.width / img.height;
+                    mediaVessel.style.aspectRatio = ratio;
+                };
+                img.onerror = function() {
+                    mediaVessel.style.aspectRatio = '16/9';
+                };
+                img.src = imgUrl;
+            }
+
+            // ---------- ID3解析器 ----------
+            function decodeText(dataView, start, length, encoding) {
+                const bytes = new Uint8Array(dataView.buffer, start, length);
+                if (encoding === 0x00) return new TextDecoder('latin1').decode(bytes);
+                else if (encoding === 0x01) return new TextDecoder('utf-16le').decode(bytes);
+                else if (encoding === 0x02) return new TextDecoder('utf-16be').decode(bytes);
+                else if (encoding === 0x03) return new TextDecoder('utf-8').decode(bytes);
+                return new TextDecoder('utf-8').decode(bytes);
+            }
+
+            function parseID3v2(file, callback) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const buffer = e.target.result;
+                    const dv = new DataView(buffer);
+                    
+                    if (dv.getUint8(0) !== 0x49 || dv.getUint8(1) !== 0x44 || dv.getUint8(2) !== 0x33) {
+                        callback({ cover: null, lyrics: null, timedLyrics: null, artist: null, album: null });
+                        return;
+                    }
+
+                    const version = dv.getUint8(3);
+                    let size = 0;
+                    size = (dv.getUint8(6) & 0x7f) << 21;
+                    size |= (dv.getUint8(7) & 0x7f) << 14;
+                    size |= (dv.getUint8(8) & 0x7f) << 7;
+                    size |= (dv.getUint8(9) & 0x7f);
+                    const tagEnd = size + 10;
+
+                    let offset = 10;
+                    let cover = null, lyrics = null, artist = null, album = null;
+
+                    while (offset < tagEnd - 10) {
+                        let frameId, frameSize;
+
+                        if (version === 2) {
+                            frameId = String.fromCharCode(dv.getUint8(offset), dv.getUint8(offset+1), dv.getUint8(offset+2));
+                            frameSize = (dv.getUint8(offset+3) << 16) | (dv.getUint8(offset+4) << 8) | dv.getUint8(offset+5);
+                            offset += 6;
+                        } else {
+                            frameId = String.fromCharCode(dv.getUint8(offset), dv.getUint8(offset+1), dv.getUint8(offset+2), dv.getUint8(offset+3));
+                            frameSize = dv.getUint32(offset+4);
+                            offset += 10;
+                        }
+
+                        if ((frameId === 'APIC' || frameId === 'PIC') && !cover) {
+                            try {
+                                let dataOffset = offset;
+                                const encoding = dv.getUint8(dataOffset);
+                                dataOffset++;
+                                let mimeStart = dataOffset;
+                                while (dv.getUint8(dataOffset) !== 0) dataOffset++;
+                                const mimeBytes = new Uint8Array(buffer, mimeStart, dataOffset - mimeStart);
+                                const mime = new TextDecoder('latin1').decode(mimeBytes);
+                                dataOffset++;
+                                dataOffset++;
+                                if (encoding === 0x00 || encoding === 0x03) {
+                                    while (dv.getUint8(dataOffset) !== 0) dataOffset++;
+                                    dataOffset++;
+                                } else {
+                                    while (dv.getUint8(dataOffset) !== 0 || dv.getUint8(dataOffset+1) !== 0) dataOffset += 2;
+                                    dataOffset += 2;
+                                }
+                                const pictureSize = frameSize - (dataOffset - offset);
+                                const pictureData = new Uint8Array(buffer, dataOffset, pictureSize);
+                                let binary = '';
+                                for (let i = 0; i < pictureData.length; i++) binary += String.fromCharCode(pictureData[i]);
+                                const base64 = btoa(binary);
+                                cover = `data:${mime || 'image/jpeg'};base64,${base64}`;
+                            } catch (e) {}
+                        }
+
+                        if ((frameId === 'USLT' || frameId === 'ULT') && !lyrics) {
+                            try {
+                                let dataOffset = offset;
+                                const encoding = dv.getUint8(dataOffset);
+                                dataOffset++;
+                                dataOffset += 3;
+                                if (encoding === 0x00 || encoding === 0x03) {
+                                    while (dv.getUint8(dataOffset) !== 0) dataOffset++;
+                                    dataOffset++;
+                                } else {
+                                    while (dv.getUint8(dataOffset) !== 0 || dv.getUint8(dataOffset+1) !== 0) dataOffset += 2;
+                                    dataOffset += 2;
+                                }
+                                const lyricsSize = frameSize - (dataOffset - offset);
+                                lyrics = decodeText(dv, dataOffset, lyricsSize, encoding);
+                                lyrics = lyrics.trim();
+                            } catch (e) {}
+                        }
+
+                        if ((frameId === 'TPE1' || frameId === 'TP1') && !artist) {
+                            try {
+                                let dataOffset = offset;
+                                const encoding = dv.getUint8(dataOffset);
+                                dataOffset++;
+                                const textSize = frameSize - 1;
+                                artist = decodeText(dv, dataOffset, textSize, encoding).replace(/\0/g, '').trim();
+                            } catch (e) {}
+                        }
+
+                        if ((frameId === 'TALB' || frameId === 'TAL') && !album) {
+                            try {
+                                let dataOffset = offset;
+                                const encoding = dv.getUint8(dataOffset);
+                                dataOffset++;
+                                const textSize = frameSize - 1;
+                                album = decodeText(dv, dataOffset, textSize, encoding).replace(/\0/g, '').trim();
+                            } catch (e) {}
+                        }
+
+                        offset += frameSize;
+                        if (offset >= tagEnd) break;
+                    }
+
+                    const timedLyrics = parseLyricsWithTimestamps(lyrics);
+                    callback({ cover, lyrics, timedLyrics, artist, album });
+                };
+                reader.onerror = function() {
+                    callback({ cover: null, lyrics: null, timedLyrics: null, artist: null, album: null });
+                };
+                const blob = file.slice(0, 2 * 1024 * 1024);
+                reader.readAsArrayBuffer(blob);
+            }
+
+            // ---------- 渲染音频界面 ----------
+            function renderAudioUI(coverUrl, timedLyrics, artist, album) {
+                if (coverUrl) {
+                    coverImage.src = coverUrl;
+                    coverImage.style.display = 'block';
+                    video.style.display = 'none';
+                    setMediaContainerAspectRatio(coverUrl);
+                } else {
+                    coverImage.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400"%3E%3Crect width="400" height="400" fill="%23e3f0fa"/%3E%3C/svg%3E';
+                    coverImage.style.display = 'block';
+                    video.style.display = 'none';
+                    mediaVessel.style.aspectRatio = '1/1';
+                }
+
+                currentLyricsLines = timedLyrics || [];
+                updateCurrentLyric();
+                updateMeta(artist, album);
+            }
+
+            function resetToVideoUI() {
+                video.style.display = 'block';
+                coverImage.style.display = 'none';
+                mediaVessel.style.aspectRatio = '16/9';
+                currentLyricPanel.classList.remove('show');
+                currentLyricPanel.innerHTML = '';
+                currentLyricsLines = [];
+                updateMeta(null, null);
+            }
+
+            // ---------- 播放列表核心 ----------
+            function addItem(name, url, type, isCurrent = false, cover = null, timedLyrics = null, artist = null, album = null) {
+                const id = Date.now() + Math.random().toString(36).substring(2);
+                if (isCurrent) allItems.forEach(i => i.isCurrent = false);
+                allItems.push({ id, name, url, type, timestamp: Date.now(), isCurrent, cover, timedLyrics, artist, album });
+                renderPlaylist();
+                return id;
+            }
+
+            function deletePlaylistItem(itemId) {
+                const item = allItems.find(i => i.id === itemId);
+                if (!item) return;
+
+                if (item.isCurrent) {
+                    video.pause();
+                    video.removeAttribute('src');
+                    video.load();
+                    currentBlobURL = null;
+                    currentFileName = null;
+                    currentMediaType = null;
+                    currentLyricsLines = [];
+                    fileBadge.textContent = '📎 未选择';
+                    downloadBtn.disabled = true;
+                    updateTitle();
+                    resetToVideoUI();
+                }
+
+                if (item.url && item.url.startsWith('blob:')) {
+                    URL.revokeObjectURL(item.url);
+                }
+
+                allItems = allItems.filter(i => i.id !== itemId);
+                renderPlaylist();
+            }
+
+            function setCurrentItem(id) {
+                const target = allItems.find(i => i.id === id);
+                if (!target) return;
+                allItems.forEach(i => i.isCurrent = false);
+                target.isCurrent = true;
+                currentMediaType = target.type;
+                currentBlobURL = target.url;
+                currentFileName = target.name;
+                fileBadge.textContent = target.name;
+                downloadBtn.disabled = false;
+                video.src = target.url;
+                video.load();
+                updateTitle();
+
+                if (target.type === 'audio') {
+                    renderAudioUI(target.cover, target.timedLyrics, target.artist, target.album);
+                } else {
+                    resetToVideoUI();
+                }
+                video.play().catch(e => console.log('自动播放失败', e));
+                renderPlaylist();
+            }
+
+            function getSortedListByType(type) {
+                return allItems.filter(i => i.type === type).sort((a,b) => {
+                    if (a.isCurrent) return -1;
+                    if (b.isCurrent) return 1;
+                    return b.timestamp - a.timestamp;
+                });
+            }
+
+            function playPrevious() {
+                if (!currentMediaType) {
+                    const vlist = getSortedListByType('video');
+                    if (vlist.length) setCurrentItem(vlist[0].id);
+                    return;
+                }
+                const list = getSortedListByType(currentMediaType);
+                if (!list.length) return;
+                const idx = list.findIndex(i => i.isCurrent);
+                if (idx === -1) setCurrentItem(list[list.length - 1].id);
+                else setCurrentItem(list[(idx - 1 + list.length) % list.length].id);
+            }
+
+            function playNext() {
+                if (!currentMediaType) {
+                    const vlist = getSortedListByType('video');
+                    if (vlist.length) setCurrentItem(vlist[0].id);
+                    return;
+                }
+                const list = getSortedListByType(currentMediaType);
+                if (!list.length) return;
+                const idx = list.findIndex(i => i.isCurrent);
+                if (idx === -1) setCurrentItem(list[0].id);
+                else setCurrentItem(list[(idx + 1) % list.length].id);
+            }
+
+            function renderPlaylist() {
+                const videos = getSortedListByType('video');
+                const audios = getSortedListByType('audio');
+
+                videoListDiv.innerHTML = videos.map(i => `
+                    <div class="playlist-row ${i.isCurrent ? 'current' : ''}" data-id="${i.id}">
+                        <div class="playlist-info">
+                            <span class="playlist-name" title="${i.name}">${i.name}</span>
+                            <span class="playlist-badge">🎬 视频</span>
+                        </div>
+                        <button class="delete-item" data-id="${i.id}" title="删除">✕</button>
+                    </div>
+                `).join('') || '<div style="padding:12px;color:#036177;">暂无视频</div>';
+
+                audioListDiv.innerHTML = audios.map(i => `
+                    <div class="playlist-row ${i.isCurrent ? 'current' : ''}" data-id="${i.id}">
+                        <div class="playlist-info">
+                            <span class="playlist-name" title="${i.name}">${i.name}</span>
+                            <span class="playlist-badge">🎵 音频</span>
+                        </div>
+                        <button class="delete-item" data-id="${i.id}" title="删除">✕</button>
+                    </div>
+                `).join('') || '<div style="padding:12px;color:#036177;">暂无音频</div>';
+            }
+
+            // ---------- 事件委托 ----------
+            function handlePlaylistClick(e) {
+                if (e.target.classList.contains('delete-item')) {
+                    e.stopPropagation();
+                    const id = e.target.dataset.id;
+                    if (id) deletePlaylistItem(id);
+                    return;
+                }
+                const row = e.target.closest('.playlist-row');
+                if (row) {
+                    const id = row.dataset.id;
+                    if (id) setCurrentItem(id);
+                }
+            }
+
+            videoListDiv.addEventListener('click', handlePlaylistClick);
+            audioListDiv.addEventListener('click', handlePlaylistClick);
+
+            // ---------- 上传处理 ----------
+            function handleUploadAndPlay(file) {
+                const url = URL.createObjectURL(file);
+                const type = file.type.startsWith('audio/') ? 'audio' : 'video';
+
+                if (type === 'audio') {
+                    uploadBtn.disabled = true;
+                    parseID3v2(file, ({ cover, timedLyrics, artist, album }) => {
+                        uploadBtn.disabled = false;
+                        currentBlobURL = url;
+                        currentFileName = file.name;
+                        currentMediaType = type;
+                        fileBadge.textContent = file.name;
+                        downloadBtn.disabled = false;
+                        updateTitle();
+
+                        video.src = url;
+                        video.load();
+                        renderAudioUI(cover, timedLyrics, artist, album);
+                        video.play().catch(e => console.log('自动播放失败', e));
+
+                        addItem(file.name, url, type, true, cover, timedLyrics, artist, album);
+                    });
+                } else {
+                    currentBlobURL = url;
+                    currentFileName = file.name;
+                    currentMediaType = type;
+                    fileBadge.textContent = file.name;
+                    downloadBtn.disabled = false;
+                    updateTitle();
+
+                    video.src = url;
+                    resetToVideoUI();
+                    video.load();
+                    video.play().catch(e => console.log('自动播放失败', e));
+
+                    addItem(file.name, url, type, true);
+                }
+            }
+
+            function handleAddOnly(file) {
+                const url = URL.createObjectURL(file);
+                const type = file.type.startsWith('audio/') ? 'audio' : 'video';
+                if (type === 'audio') {
+                    parseID3v2(file, ({ cover, timedLyrics, artist, album }) => {
+                        addItem(file.name, url, type, false, cover, timedLyrics, artist, album);
+                    });
+                } else {
+                    addItem(file.name, url, type, false);
+                }
+            }
+
+            // ---------- 事件绑定 ----------
+            const uploadBtn = document.getElementById('uploadBtn');
+            uploadInput.addEventListener('change', (e) => {
+                const f = e.target.files[0];
+                if (f) handleUploadAndPlay(f);
+                uploadInput.value = null;
+            });
+
+            addBtn.addEventListener('click', () => {
+                const input = document.createElement('input');
+                input.type = 'file';
+                input.accept = 'audio/*,video/*';
+                input.style.display = 'none';
+                document.body.appendChild(input);
+                input.addEventListener('change', function(e) {
+                    const f = e.target.files[0];
+                    if (f) handleAddOnly(f);
+                    document.body.removeChild(input);
+                });
+                input.click();
+            });
+
+            downloadBtn.addEventListener('click', () => {
+                if (currentBlobURL && currentFileName) {
+                    const a = document.createElement('a');
+                    a.href = currentBlobURL;
+                    a.download = currentFileName;
+                    a.click();
+                }
+            });
+
+            collapseBtn.addEventListener('click', () => {
+                playlistContent.classList.toggle('hidden');
+                collapseBtn.textContent = playlistContent.classList.contains('hidden') ? '展开' : '收起';
+            });
+
+            tabBtns.forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    tabBtns.forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    document.querySelectorAll('.playlist-group').forEach(g => g.classList.remove('active'));
+                    if (btn.dataset.tab === 'video') videoListDiv.classList.add('active');
+                    else audioListDiv.classList.add('active');
+                });
+            });
+
+            playPauseBtn.addEventListener('click', () => video.paused ? video.play() : video.pause());
+            video.addEventListener('play', updatePlayPause);
+            video.addEventListener('pause', updatePlayPause);
+            video.addEventListener('ended', updatePlayPause);
+
+            stopBtn.addEventListener('click', () => {
+                video.pause();
+                video.currentTime = 0;
+                updateProgress();
+                updatePlayPause();
+                updateCurrentLyric();
+            });
+
+            rewindBtn.addEventListener('click', () => { if (video.duration) video.currentTime = Math.max(0, video.currentTime - 15); });
+            forwardBtn.addEventListener('click', () => { if (video.duration) video.currentTime = Math.min(video.duration, video.currentTime + 15); });
+
+            prevBtn.addEventListener('click', playPrevious);
+            nextBtn.addEventListener('click', playNext);
+
+            fullscreenBtn.addEventListener('click', () => {
+                if (!document.fullscreenElement) {
+                    if (video.requestFullscreen) video.requestFullscreen();
+                    else if (video.webkitRequestFullscreen) video.webkitRequestFullscreen();
+                    else if (video.webkitEnterFullscreen) video.webkitEnterFullscreen();
+                } else {
+                    if (document.exitFullscreen) document.exitFullscreen();
+                    else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+                }
+            });
+
+            video.addEventListener('timeupdate', updateProgress);
+            video.addEventListener('seeked', updateProgress);
+            video.addEventListener('loadedmetadata', () => {
+                if (video.duration) {
+                    seekBar.max = video.duration;
+                    totalTimeSpan.textContent = formatTime(video.duration);
+                    updateProgress();
+                }
+            });
+            seekBar.addEventListener('input', function() {
+                if (video.duration) {
+                    video.currentTime = parseFloat(seekBar.value);
+                    updateProgress();
+                }
+            });
+            seekBar.addEventListener('change', updateProgress);
+
+            video.addEventListener('timeupdate', updateCurrentLyric);
+            video.addEventListener('seeked', updateCurrentLyric);
+
+            // 初始化
+            totalTimeSpan.textContent = '00:00';
+            currentTimeSpan.textContent = '00:00';
+            seekBar.max = 0;
+            coverImage.style.display = 'none';
+            metaInfo.style.display = 'none';
+            renderPlaylist();
+            updateTitle();
+        })();
+    </script>
+</body>
+</html>
